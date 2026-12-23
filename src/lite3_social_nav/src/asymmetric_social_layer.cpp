@@ -72,12 +72,19 @@ std::vector<GroupSpace2D> computeGroupSpaces(const std::vector<SocialPerson2D>& 
 
 double personInfluenceRadius(const SocialPerson2D& person, const SocialCostParams& params) {
   const bool moving = (!person.is_stationary && person.speed >= 0.10);
-  const double s_fwd = moving
+  constexpr double walking_side_gain = 0.45;
+  const double a = moving
       ? std::min(2.2, params.personal_sigma + params.velocity_scale * person.speed)
       : params.personal_sigma;
-  const double s_lat = params.side_sigma * (1.0 + std::max(0.0, params.passing_bias_gain));
-  const double max_s = std::max({s_fwd, params.rear_sigma, s_lat});
-  return std::max(params.intimate_radius + 0.10, 3.0 * max_s);
+  const double side_base = moving
+      ? std::min(1.2, params.side_sigma + walking_side_gain * person.speed)
+      : params.side_sigma;
+  const double s_lat = side_base * (1.0 + std::max(0.0, params.passing_bias_gain));
+  const double b_min = std::max(0.05, side_base);
+  const double c = (a > b_min) ? std::sqrt(a * a - b_min * b_min) : 0.0;
+
+  const double max_reach = std::max({c + 3.0 * a, 3.0 * params.rear_sigma, 3.0 * s_lat});
+  return std::max(params.intimate_radius + 0.10, max_reach);
 }
 
 unsigned char computePersonSocialCost(double wx, double wy,
@@ -123,24 +130,43 @@ unsigned char computePersonSocialCost(double wx, double wy,
   }
 
   const bool moving = (!person.is_stationary && person.speed >= 0.10);
-  double exponent = 0.0;
+
+  // Tambahan lebar samping (lateral) saat manusia sedang berjalan.
+  // Ubah walking_side_gain untuk mengatur seberapa cepat zona melebar.
+  constexpr double walking_side_gain = 0.45;  // m per (m/s)
+  const double side_base = moving
+      ? std::min(1.2, params.side_sigma + walking_side_gain * person.speed)
+      : params.side_sigma;
+
+  // Sumbu lokal: x ke depan, y ke samping.
+  double lx = 0.0;
+  double ly = 0.0;
+  double a = 0.05;  // semi-mayor (depan-belakang)
+  double b = 0.05;  // semi-minor (kiri-kanan)
+
   if (moving) {
     const double ch = std::cos(person.heading);
     const double sh = std::sin(person.heading);
-    const double lx = dx * ch + dy * sh;
-    const double ly = -dx * sh + dy * ch;
+    lx = dx * ch + dy * sh;
+    ly = -dx * sh + dy * ch;
 
-    const double sigma_fwd = std::min(2.2, params.personal_sigma + params.velocity_scale * person.speed);
-    const double sigma_x = std::max(0.05, (lx >= 0.0) ? sigma_fwd : params.rear_sigma);
-    const double sigma_y = std::max(0.05, params.side_sigma * lateral_scale);
-    exponent = -0.5 * ((lx * lx) / (sigma_x * sigma_x) + (ly * ly) / (sigma_y * sigma_y));
+    a = std::max(0.05, std::min(2.2, params.personal_sigma + params.velocity_scale * person.speed));
+    b = std::max(0.05, side_base * lateral_scale);
   } else {
-    const double ax = dx * ux + dy * uy;
-    const double ay = lat_robot_left;
-    const double sigma_ax = std::max(0.05, params.personal_sigma);
-    const double sigma_ay = std::max(0.05, params.side_sigma * lateral_scale);
-    exponent = -0.5 * ((ax * ax) / (sigma_ax * sigma_ax) + (ay * ay) / (sigma_ay * sigma_ay));
+    lx = dx * ux + dy * uy;
+    ly = lat_robot_left;
+
+    a = std::max(0.05, params.personal_sigma);
+    b = std::max(0.05, side_base * lateral_scale);
   }
+
+  // Offset fokus elips: c = sqrt(a^2 - b^2) jika a > b (manusia di fokus belakang).
+  // Geser pusat elips sejauh +c ke depan agar zona memanjang di depan manusia.
+  const double c = (a > b) ? std::sqrt(a * a - b * b) : 0.0;
+  const double lx_shifted = lx - c;
+
+  const double exponent = -0.5 * ((lx_shifted * lx_shifted) / (a * a) +
+                                  (ly * ly) / (b * b));
 
   const int cap = std::max(0, std::min(252, params.max_social_cost));
   const int val = static_cast<int>(std::lround(static_cast<double>(cap) * std::exp(exponent)));
