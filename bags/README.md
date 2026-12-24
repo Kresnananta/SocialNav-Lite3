@@ -3,7 +3,7 @@
 File `.bag` tidak di-commit ke Git (diabaikan melalui `.gitignore`), sedangkan skrip perekam dan manifest ini dilacak untuk memastikan reproduksibilitas.
 
 ## Skenario Dataset Uji (Robot Diam dalam Mode Stand)
-Rekam 4 bag di area uji tengah lab ($660 \times 300\text{ cm}$) menggunakan [scripts/record_social_bag.sh](file:///home/kresna/Documents/mobrot-FP/scripts/record_social_bag.sh):
+Rekam 4 bag di area uji tengah lab ($660 \times 300\text{ cm}$)
 
 | Nama Bag | Durasi Saran | Deskripsi Skenario | Tujuan Validasi |
 | :--- | :---: | :--- | :--- |

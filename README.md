@@ -12,44 +12,43 @@ Scenarios used for the physical trials (robot and volunteer both moving).
 
 The robot moves toward its goal while a volunteer walks straight toward it from the opposite direction.
 
-| RViz | Camera |
-| :---: | :---: |
-| ![Head-on RViz](docs/media/rvis_a.gif) | ![Head-on Camera](docs/media/cam_a.gif) |
+| RViz | 
+| :---: | 
+| ![Head-on RViz](docs/media/rvis_a.gif) |
 
 ### Overtaking
 
 The robot catches up to and passes a volunteer walking slowly in the same direction.
 
-| RViz | Camera |
-| :---: | :---: |
-| ![Overtaking RViz](docs/media/rvis_b.gif) | ![Overtaking Camera](docs/media/cam_b.gif) |
+| RViz | 
+| :---: | 
+| ![Overtaking RViz](docs/media/rvis_b.gif) | 
 
 ### Crossing / Group
 
 The robot encounters a volunteer crossing its path perpendicularly or two people standing close together in a group.
 
-| RViz | Camera |
-| :---: | :---: |
-| ![Crossing group RViz](docs/media/rvis_c.gif) | ![Crossing group Camera](docs/media/cam_c.gif) |
+| RViz |
+| :---: |
+| ![Crossing group RViz](docs/media/rvis_c.gif) |
 
 ### Multi-person Head-on
 
 The robot moves toward its goal while two or more volunteers walk toward it from the opposite direction.
 
-| RViz | Camera |
-| :---: | :---: |
-| ![Multi head-on RViz](docs/media/rvis_d.gif) | ![Multi head-on Camera](docs/media/cam_d.gif) |
 
 ## System Overview
 
-```text
-RealSense RGB-D ──► YOLOv8n (TensorRT FP16) + ByteTrack ──► 3D Kalman tracker ──► /social_nav/tracked_persons
-                                                                                      │
-LiDAR /scan ──► move_base (global + local costmap + AsymmetricSocialLayer) ◄──────────┤
-                        │                                                             │
-                   /cmd_vel_nav ──► SFM velocity modifier (optional) ◄────────────────┘
-                                          │
-                                  Safety filter ──► /cmd_vel
+```mermaid
+flowchart LR
+    RS["RealSense RGB-D"] --> YOLO["YOLOv8n (TensorRT FP16)\n+ ByteTrack"]
+    YOLO --> KF["3D Kalman Tracker"]
+    KF -- "/social_nav/tracked_persons" --> CM["move_base\n(AsymmetricSocialLayer)"]
+    LIDAR["LiDAR /scan"] --> CM
+    CM -- "/cmd_vel_nav" --> SFM["SFM Velocity Modifier\n(optional)"]
+    KF -- "/social_nav/tracked_persons" --> SFM
+    SFM -- "/cmd_vel_sfm" --> SF["Safety Filter\n(clamp, watchdog, hard brake)"]
+    SF -- "/cmd_vel" --> ROBOT["Lite 3 Motion Bridge"]
 ```
 
 | Module | Description |
@@ -80,7 +79,7 @@ The Lite 3 runs ROS 1 Noetic (`move_base`), which is the direct functional equiv
 | B | Social costmap + safety filter |
 | C | Social costmap + SFM + safety filter |
 
-Metrics are computed from rosbags with [`scripts/social_metrics_evaluator.py`](scripts/social_metrics_evaluator.py). Raw data: [`docs/phase5_metrics.csv`](docs/phase5_metrics.csv).
+Metrics are computed from rosbags with [`scripts/social_metrics_evaluator.py`](scripts/social_metrics_evaluator.py). Raw data: [`docs/phase5_metrics.csv`](docs/phase5_metrics.csv). Full rosbag recordings (36 trials, ~94 MB): [Google Drive](https://drive.google.com/drive/folders/1eSpbVrf9Eod2wEWEyxKpN8Cy7tHghpX5?usp=drive_link).
 
 ## Results
 
@@ -134,7 +133,7 @@ Left panel: robot path and the closest human position. Right panel: robot–huma
 
 ## Future Work
 
-- **Dynamic velocity-adaptive ellipse:** `AsymmetricSocialLayer` already stretches its forward Gaussian sigma with human speed (`personal_sigma + velocity_scale * speed`). A natural extension is a full dynamic ellipse that scales both axes with velocity and Kalman covariance (growing faster at high speed and shrinking cleanly when stationary or inside tight corridors).
+- **Dynamic velocity-adaptive ellipse:** Initial ellipse personal space has been added to `AsymmetricSocialLayer` (`e20ae3d`, pending new physical trials). A next step is scaling both axes with Kalman covariance so the zone adapts to tracking uncertainty and shrinks cleanly in tight corridors.
 - **Indonesian passing rule:** Penalize the human's own left side instead of the robot's right side so head-on passes on the left and overtaking passes on the right.
 - **Smoother velocity commands:** Add low-pass filtering on SFM outputs to reduce linear jerk RMS during dynamic encounters.
 - **Camera–LiDAR fusion & mounting:** Raise the RealSense mount angle and fuse camera tracks with LiDAR leg clustering so people remain tracked below 1 m and outside the camera FOV.
