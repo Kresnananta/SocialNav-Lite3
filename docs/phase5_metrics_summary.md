@@ -22,6 +22,15 @@
 | trial_head_on_mode_c_01.bag | head_on | mode_c | YES | 20.49 | 5.79 | 1.42 | 0.38 | 0.4 | 8.2 | right | 6.27 | NO | NO |
 | trial_head_on_mode_c_02.bag | head_on | mode_c | YES | 19.33 | 5.63 | 1.65 | 1.14 | 0.0 | 5.5 | right | 5.17 | NO | NO |
 | trial_head_on_mode_c_03.bag | head_on | mode_c | YES | 20.76 | 5.68 | 1.50 | 0.95 | 0.0 | 7.8 | left | 7.24 | NO | NO |
+| trial_head_on_multi_mode_a_01.bag | head_on_multi | mode_a | YES | 26.26 | 6.25 | 1.40 | 0.45 | 0.0 | 24.4 | none | 1.97 | NO | NO |
+| trial_head_on_multi_mode_a_02.bag | head_on_multi | mode_a | YES | 15.99 | 3.28 | 1.17 | 0.49 | 0.0 | 54.3 | none | 2.35 | NO | NO |
+| trial_head_on_multi_mode_a_03.bag | head_on_multi | mode_a | YES | 28.63 | 5.65 | 1.66 | 0.56 | 0.0 | 40.4 | none | 2.98 | NO | NO |
+| trial_head_on_multi_mode_b_01.bag | head_on_multi | mode_b | YES | 28.03 | 6.53 | 1.25 | 0.90 | 0.0 | 12.1 | right | 7.11 | NO | NO |
+| trial_head_on_multi_mode_b_02.bag | head_on_multi | mode_b | YES | 26.61 | 6.17 | 1.22 | 1.00 | 0.0 | 14.1 | left | 5.71 | NO | NO |
+| trial_head_on_multi_mode_b_03.bag | head_on_multi | mode_b | NO | N/A | 6.87 | 1.30 | 0.54 | 0.0 | 70.2 | right | 6.25 | NO | NO |
+| trial_head_on_multi_mode_c_01.bag | head_on_multi | mode_c | YES | 27.23 | 6.25 | 2.34 | 1.53 | 0.0 | 0.0 | right | 5.42 | NO | NO |
+| trial_head_on_multi_mode_c_02.bag | head_on_multi | mode_c | YES | 24.02 | 5.56 | 1.84 | 1.17 | 0.0 | 8.8 | left | 6.12 | NO | NO |
+| trial_head_on_multi_mode_c_03.bag | head_on_multi | mode_c | YES | 33.63 | 6.32 | 2.09 | 1.09 | 0.0 | 60.6 | right | 7.56 | NO | NO |
 | trial_overtake_mode_b_01.bag | overtaking | mode_b | YES | 20.01 | 5.89 | 1.35 | 1.26 | 0.0 | 0.0 | right | 5.49 | NO | NO |
 | trial_overtake_mode_b_02.bag | overtaking | mode_b | YES | 21.81 | 6.09 | 1.19 | 1.71 | 0.0 | 0.0 | right | 5.24 | NO | NO |
 | trial_overtake_mode_b_03.bag | overtaking | mode_b | YES | 21.63 | 6.04 | 1.21 | 1.06 | 0.0 | 0.6 | right | 6.94 | NO | NO |
@@ -42,6 +51,9 @@
 | head_on | mode_a | 3 | 100% | 21.12 ± 1.99 | 0.76 ± 0.04 | 0.51 ± 0.20 | 0.5 ± 0.8 | 15.9 ± 10.5 | 1.75 ± 0.63 | 0% | 33% |
 | head_on | mode_b | 3 | 100% | 28.09 ± 6.54 | 2.10 ± 0.28 | 1.17 ± 0.17 | 0.0 ± 0.0 | 15.5 ± 17.7 | 7.21 ± 2.88 | 67% | 0% |
 | head_on | mode_c | 3 | 100% | 20.19 ± 0.76 | 1.53 ± 0.12 | 0.83 ± 0.39 | 0.1 ± 0.2 | 7.2 ± 1.4 | 6.23 ± 1.04 | 0% | 0% |
+| head_on_multi | mode_a | 3 | 100% | 23.63 ± 6.72 | 1.41 ± 0.25 | 0.50 ± 0.05 | 0.0 ± 0.0 | 39.7 ± 15.0 | 2.43 ± 0.51 | 0% | 0% |
+| head_on_multi | mode_b | 3 | 67% | 27.32 ± 1.00 | 1.26 ± 0.04 | 0.81 ± 0.24 | 0.0 ± 0.0 | 32.2 ± 33.0 | 6.36 ± 0.71 | 0% | 0% |
+| head_on_multi | mode_c | 3 | 100% | 28.29 ± 4.89 | 2.09 ± 0.25 | 1.26 ± 0.24 | 0.0 ± 0.0 | 23.1 ± 32.7 | 6.37 ± 1.09 | 0% | 0% |
 | overtaking | mode_a | 3 | 100% | 21.02 ± 8.85 | 0.79 ± 0.25 | 0.89 ± 0.18 | 0.0 ± 0.0 | 6.6 ± 3.1 | 2.88 ± 0.73 | 33% | 0% |
 | overtaking | mode_b | 3 | 100% | 21.15 ± 0.99 | 1.25 ± 0.09 | 1.34 ± 0.33 | 0.0 ± 0.0 | 0.2 ± 0.4 | 5.89 ± 0.92 | 0% | 0% |
 | overtaking | mode_c | 3 | 33% | 28.44 | 1.36 ± 0.50 | 0.88 ± 0.14 | 0.0 ± 0.0 | 17.8 ± 9.8 | 7.94 ± 0.49 | 0% | 0% |

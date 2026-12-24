@@ -32,6 +32,14 @@ The robot encounters a volunteer crossing its path perpendicularly or two people
 | :---: | :---: |
 | ![Crossing group RViz](docs/media/rvis_c.gif) | ![Crossing group Camera](docs/media/cam_c.gif) |
 
+### Multi-person Head-on
+
+The robot moves toward its goal while two or more volunteers walk toward it from the opposite direction.
+
+| RViz | Camera |
+| :---: | :---: |
+| ![Multi head-on RViz](docs/media/rvis_d.gif) | ![Multi head-on Camera](docs/media/cam_d.gif) |
+
 ## System Overview
 
 ```text
@@ -51,9 +59,20 @@ LiDAR /scan ──► move_base (global + local costmap + AsymmetricSocialLayer)
 | SFM modifier | Social Force Model applied to `/cmd_vel_nav`. Toggle with `enable_sfm`. |
 | Safety filter | Velocity clamp (0.35 / 0.20 m/s, 0.50 rad/s), acceleration limit, 0.3 s command watchdog, sensor health check, hard brake when a person is inside the intimate zone. |
 
+## Comparison with Default Nav2 / `move_base`
+
+The Lite 3 runs ROS 1 Noetic (`move_base`), which is the direct functional equivalent of default ROS 2 Nav2: both rely on 2D LiDAR costmaps, symmetric obstacle inflation, a Dijkstra/A* global planner, and a local trajectory optimizer. In the experiment below, **Mode A** represents this default baseline.
+
+| Aspect | Default Nav2 / `move_base` (Mode A) | This System (Mode B & C) |
+| :--- | :--- | :--- |
+| Perception | Treats people as anonymous LiDAR points | YOLOv8n (TensorRT) + ByteTrack + 3D Kalman tracking with velocity and stationary state |
+| Costmap | Symmetric circular inflation around obstacles | `AsymmetricSocialLayer` (C++): lethal intimate zone (≤ 0.45 m), velocity-stretched 2D Gaussian personal zone, passing-side bias, and group interaction space |
+| Local velocity | Follows shortest feasible plan only | Mode C adds a Social Force Model modifier with FOV weighting, time-to-collision boost, and tangential passing force |
+| Safety layer | Generic collision stop only | Dedicated velocity clamp, slew-rate limiter, 0.3 s command watchdog, sensor health check, and intimate-zone hard brake |
+
 ## Experiment
 
-27 trials on the real robot (3 scenarios × 3 modes × 3 repetitions) in the open area of the lab (about 6.6 × 3.0 m). The lab was in normal use, so other people were present nearby.
+36 trials on the real robot (4 scenarios × 3 modes × 3 repetitions) in the open area of the lab (about 6.6 × 3.0 m). The lab was in normal use, so other people were present nearby.
 
 | Mode | Setup |
 | :--- | :--- |
@@ -72,14 +91,17 @@ Mean over 3 repetitions. d_min is the minimum robot–human distance and Persona
 | Head-on | A | 3/3 | 21.1 | 0.51 | 15.9 | 0/3 | 1/3 |
 | Head-on | B | 3/3 | 28.1 | 1.17 | 15.5 | 2/3 | 0/3 |
 | Head-on | C | 3/3 | 20.2 | 0.83 | 7.2 | 0/3 | 0/3 |
+| Multi Head-on | A | 3/3 | 23.6 | 0.50 | 39.7 | 0/3 | 0/3 |
+| Multi Head-on | B | 2/3* | 27.3 | 0.81 | 32.2 | 0/3 | 0/3 |
+| Multi Head-on | C | 3/3 | 28.3 | 1.26 | 23.1 | 0/3 | 0/3 |
 | Overtaking | A | 3/3 | 21.0 | 0.89 | 6.6 | 1/3 | 0/3 |
 | Overtaking | B | 3/3 | 21.2 | 1.34 | 0.2 | 0/3 | 0/3 |
-| Overtaking | C | 1/3 | 28.4* | 0.88 | 17.8 | 0/3 | 0/3 |
+| Overtaking | C | 1/3* | 28.4 | 0.88 | 17.8 | 0/3 | 0/3 |
 | Crossing / Group | A | 3/3 | 26.8 | 0.61 | 19.2 | 1/3 | 0/3 |
 | Crossing / Group | B | 3/3 | 22.1 | 1.13 | 8.3 | 1/3 | 0/3 |
 | Crossing / Group | C | 3/3 | 28.8 | 1.14 | 8.7 | 0/3 | 0/3 |
 
-\* One successful trial only. The other two overtaking runs in Mode C were still moving when the 40 s recording ended, so they are counted as not reached.
+\* Unfinished runs (one Multi Head-on Mode B and two Overtaking Mode C trials) were still moving when the 40 s recording ended, so they are counted as not reached.
 
 Collision means d_min < 0.35 m. Freeze means the robot stayed nearly still for at least 4 s while far from the goal.
 
@@ -91,12 +113,17 @@ Left panel: robot path and the closest human position. Right panel: robot–huma
 | :---: | :---: |
 | ![Head-on Mode A](docs/phase5_plots/trial_head_on_mode_a_03.png) | ![Head-on Mode C](docs/phase5_plots/trial_head_on_mode_c_03.png) |
 
+| Multi Head-on, Mode A (d_min 0.45 m) | Multi Head-on, Mode C (d_min 1.53 m) |
+| :---: | :---: |
+| ![Multi Head-on Mode A](docs/phase5_plots/trial_head_on_multi_mode_a_01.png) | ![Multi Head-on Mode C](docs/phase5_plots/trial_head_on_multi_mode_c_01.png) |
+
 ### Findings
 
-- The baseline came within 0.29 m of a person in one head-on run. No collision flag occurred with the social costmap (Modes B and C).
-- Crossing / group: d_min roughly doubled (0.61 m → 1.13 m / 1.14 m) with the social costmap.
-- Mode C had no freezes in any of the 9 trials. Mode B froze in 3 of 9.
-- Social modes produce a higher linear jerk (RMS about 5.2–11.3 vs 1.0–5.6 for the baseline) because of the 1.5 Hz global replanning and SFM corrections.
+- **Safety:** The baseline came within 0.29 m of a person in one head-on run. No collision flag occurred with the social costmap (Modes B and C) across 24 trials.
+- **Multi-person passing:** In `head_on_multi`, Mode A passed at an average d_min of 0.50 m with 39.7% personal-zone intrusion. Mode C kept 1.26 m (2.5× wider) and cut intrusion to 23.1% while reaching the goal in 3/3 trials.
+- **Crossing / group:** d_min roughly doubled (0.61 m → 1.13 m / 1.14 m) with the social costmap.
+- **Deadlock avoidance:** Mode C had no freezes in any of the 12 trials. Mode B froze in 3 of 12 and Mode A in 2 of 12.
+- **Trade-off:** Social modes produce higher linear jerk (RMS about 5.2–11.3 vs 1.0–5.6 for the baseline) because of the 1.5 Hz global replanning and SFM corrections.
 
 ### Limitations
 
@@ -104,6 +131,14 @@ Left panel: robot path and the closest human position. Right panel: robot–huma
 - The robot does not reliably pass on the left. The social cost is soft, so the planner sometimes picks the wider side when the lab is crowded. In Indonesian traffic convention, head-on should pass on the left and overtaking on the right. The current bias always favors the robot's left side.
 - The RealSense is mounted low and tilted down, so only the legs are visible at close range and tracks are lost more easily below about 1 m. The LiDAR still covers obstacle avoidance in 360°.
 - Mode A path ratios below 1.0 come from odometry drift relative to the map goal and should not be read as shorter paths.
+
+## Future Work
+
+- **Dynamic velocity-adaptive ellipse:** `AsymmetricSocialLayer` already stretches its forward Gaussian sigma with human speed (`personal_sigma + velocity_scale * speed`). A natural extension is a full dynamic ellipse that scales both axes with velocity and Kalman covariance (growing faster at high speed and shrinking cleanly when stationary or inside tight corridors).
+- **Indonesian passing rule:** Penalize the human's own left side instead of the robot's right side so head-on passes on the left and overtaking passes on the right.
+- **Smoother velocity commands:** Add low-pass filtering on SFM outputs to reduce linear jerk RMS during dynamic encounters.
+- **Camera–LiDAR fusion & mounting:** Raise the RealSense mount angle and fuse camera tracks with LiDAR leg clustering so people remain tracked below 1 m and outside the camera FOV.
+- **More trials & ROS 2 Nav2 port:** Collect larger sample sizes with longer recording windows (≥ 60 s) and port the costmap layer to a ROS 2 Nav2 `Costmap2D` plugin for direct benchmarking against native Nav2.
 
 ## Usage
 

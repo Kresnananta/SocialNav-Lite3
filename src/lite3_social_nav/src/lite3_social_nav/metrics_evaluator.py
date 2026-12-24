@@ -114,6 +114,8 @@ def infer_scenario_and_mode(bag_path: str) -> Tuple[str, str]:
     scenario = "unknown"
     for token, label in (
         ("crossing_group", "crossing_group"),
+        ("head_on_multi", "head_on_multi"),
+        ("multi_head_on", "head_on_multi"),
         ("head_on", "head_on"),
         ("headon", "head_on"),
         ("overtaking", "overtaking"),
